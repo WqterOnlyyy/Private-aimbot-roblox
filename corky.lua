@@ -1,15 +1,11 @@
--- =============================================
--- RAYAN PONCHEL MENU by CORKY - V3 FIXED
--- =============================================
 
--- ==================== SERVICES ====================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
 local Mouse = LocalPlayer:GetMouse()
 
--- ==================== VARIABLES ====================
+
 local silentAim = false
 local aimlock = false
 local aimlockTarget = nil
@@ -29,9 +25,6 @@ local lastTrigger = 0
 local highlights = {}
 local espCharConnections = {}
 
--- =============================================
--- FONCTIONS UTILITAIRES
--- =============================================
 function isAlive(plr)
     if not plr then return false end
     local char = plr.Character
@@ -97,11 +90,8 @@ function getPredictedPosition(player)
     return pos
 end
 
--- =============================================
--- ESP : créer / supprimer highlight sur un joueur
--- =============================================
 function createHighlight(plr)
-    -- Supprime l'ancien s'il existe
+
     removeHighlight(plr)
     local char = plr.Character
     if not char then return end
@@ -115,10 +105,10 @@ function createHighlight(plr)
     hl.Parent = char
     highlights[plr] = hl
 
-    -- Quand le personnage respawn = nouveau Character → recréer le highlight
+
     if not espCharConnections[plr] then
         espCharConnections[plr] = plr.CharacterAdded:Connect(function(newChar)
-            -- Petit délai pour que le Character se charge
+  
             task.wait(0.5)
             if espEnabled and plr and plr.Parent then
                 createHighlight(plr)
@@ -155,7 +145,7 @@ function refreshAllESP()
     end
 end
 
--- ==================== ANTI-KICK STEALTH 2026 ====================
+
 local mt = getrawmetatable(game)
 local old_namecall = mt.__namecall
 local old_index = mt.__index
@@ -203,11 +193,9 @@ end)
 
 pcall(function() LocalPlayer.Kick = function() end end)
 
-print("[Corky] Anti-Kick 0x4 BYPASSED")
+print("[WhyNot] Anti-Kick 0x4")
 
--- =============================================
--- FOV Circle
--- =============================================
+
 local fovCircle = Drawing.new("Circle")
 fovCircle.Thickness = 2
 fovCircle.NumSides = 100
@@ -216,9 +204,6 @@ fovCircle.Transparency = 0.8
 fovCircle.Color = Color3.fromRGB(0, 255, 255)
 fovCircle.Visible = false
 
--- =============================================
--- SILENT AIM : snap la caméra sur le crane quand on clic gauche
--- =============================================
 Mouse.Button1Down:Connect(function()
     if not silentAim then return end
     local target = getClosestPlayer()
@@ -227,7 +212,7 @@ Mouse.Button1Down:Connect(function()
     if not char then return end
     local cam = workspace.CurrentCamera
     if not cam then return end
-    -- Toujours viser la Head en priorité, sinon HumanoidRootPart
+  
     local headPart = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
     if not headPart then return end
     local snapPos = headPart.Position
@@ -235,14 +220,12 @@ Mouse.Button1Down:Connect(function()
         local hrp = char:FindFirstChild("HumanoidRootPart")
         if hrp then snapPos = snapPos + hrp.Velocity * predictionValue end
     end
-    -- Snap instantané de la caméra vers le crane
+
     cam.CFrame = CFrame.new(cam.CFrame.Position, snapPos)
 end)
 
--- =============================================
--- AIMLOCK : BindToRenderStep APRÈS la caméra Roblox
--- =============================================
-RunService:BindToRenderStep("CorkyAimlock", Enum.RenderPriority.Camera.Value + 1, function()
+
+RunService:BindToRenderStep("Aimlock", Enum.RenderPriority.Camera.Value + 1, function()
     local cam = workspace.CurrentCamera
     if not cam then return end
 
@@ -251,9 +234,7 @@ RunService:BindToRenderStep("CorkyAimlock", Enum.RenderPriority.Camera.Value + 1
         return
     end
 
-    -- Réévaluer la cible la plus proche à chaque frame
-    -- (si la cible actuelle est morte ou derrière un mur, on change)
-    local newTarget = getClosestPlayer() -- getClosestPlayer respecte déjà visibleCheck
+    local newTarget = getClosestPlayer() 
     if newTarget then
         aimlockTarget = newTarget
     elseif aimlockTarget and not isAlive(aimlockTarget) then
@@ -265,7 +246,6 @@ RunService:BindToRenderStep("CorkyAimlock", Enum.RenderPriority.Camera.Value + 1
     local char = aimlockTarget.Character
     if not char then aimlockTarget = nil return end
 
-    -- Viser la Head en priorité pour l'aimlock
     local aimPart = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
     if not aimPart then aimlockTarget = nil return end
 
@@ -280,20 +260,15 @@ RunService:BindToRenderStep("CorkyAimlock", Enum.RenderPriority.Camera.Value + 1
     cam.CFrame = cam.CFrame:Lerp(targetCFrame, aimlockSmoothness)
 end)
 
--- =============================================
--- BOUCLE PRINCIPALE : FOV Circle + ESP check + Triggerbot
--- =============================================
 RunService.RenderStepped:Connect(function()
     local cam = workspace.CurrentCamera
     if not cam then return end
 
-    -- FOV Circle
     local mousePos = UserInputService:GetMouseLocation()
     fovCircle.Position = mousePos
     fovCircle.Radius = fovValue
     fovCircle.Visible = showFov and not stealthMode and (silentAim or aimlock)
 
-    -- ESP : team check update (activer/désactiver selon l'équipe)
     if espEnabled then
         for plr, hl in pairs(highlights) do
             if hl and hl.Parent then
@@ -306,7 +281,6 @@ RunService.RenderStepped:Connect(function()
         end
     end
 
-    -- =============== TRIGGERBOT ===============
     if triggerbot and tick() - lastTrigger > triggerCooldownTime then
         local target = getClosestPlayer()
         if target then
@@ -316,7 +290,6 @@ RunService.RenderStepped:Connect(function()
                 if screenPos.Z > 0 then
                     local dist = (Vector2.new(screenPos.X, screenPos.Y) - mousePos).Magnitude
                     if dist < 50 then
-                        -- Simule un vrai clic souris (marche sur tous les jeux)
                         mouse1click()
                         lastTrigger = tick()
                     end
@@ -326,7 +299,7 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
--- Nettoyage ESP quand un joueur part
+
 Players.PlayerRemoving:Connect(function(plr)
     removeHighlight(plr)
     if espCharConnections[plr] then
@@ -335,8 +308,7 @@ Players.PlayerRemoving:Connect(function(plr)
     end
 end)
 
--- Nouveau joueur → toujours enregistrer CharacterAdded, qu'ESP soit actif ou pas
--- (comme ça si ESP activé plus tard ça marche aussi)
+
 Players.PlayerAdded:Connect(function(plr)
     plr.CharacterAdded:Connect(function()
         task.wait(0.5)
@@ -346,7 +318,7 @@ Players.PlayerAdded:Connect(function(plr)
     end)
 end)
 
--- Pour les joueurs DÉJÀ présents quand le script tourne : enregistrer CharacterAdded
+
 for _, plr in ipairs(Players:GetPlayers()) do
     if plr ~= LocalPlayer then
         plr.CharacterAdded:Connect(function()
@@ -358,9 +330,7 @@ for _, plr in ipairs(Players:GetPlayers()) do
     end
 end
 
--- =============================================
--- HOTKEY MENU (E = toggle)
--- =============================================
+
 UserInputService.InputBegan:Connect(function(input, gp)
     if gp then return end
     if input.KeyCode == Enum.KeyCode.E then
@@ -369,16 +339,14 @@ UserInputService.InputBegan:Connect(function(input, gp)
     end
 end)
 
--- =============================================
--- MENU UI (Rayfield)
--- =============================================
+
 local Rayfield = loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
 
 local Window = Rayfield:CreateWindow({
     Name = "WhyNoy Menu By Corky",
     LoadingTitle = "WhyNoy Menu",
     LoadingSubtitle = "Anti-Kick 0x4 + Aimlock + ESP + Trigger",
-    ConfigurationSaving = { Enabled = true, FolderName = "CorkyPonchel", FileName = "ConfigV3" },
+    ConfigurationSaving = { Enabled = true, FolderName = "Corky", FileName = "ConfigV3" },
     KeySystem = true,
     KeySettings = {
         Title = "WhyNoy Menu Authentication",
@@ -387,11 +355,11 @@ local Window = Rayfield:CreateWindow({
         FileName = "WhyNoyKey",
         SaveKey = true,
         GrabKeyFromSite = false,
-        Key = {"Rayanpochel92i94"}
+        Key = {"WhyNotFree"}
     }
 })
 
--- ==================== TAB: AIMBOT ====================
+
 local AimbotTab = Window:CreateTab("Aimbot", 4483362458)
 
 AimbotTab:CreateSection("Silent Aim (snap au clic)")
@@ -400,7 +368,7 @@ AimbotTab:CreateToggle({
     CurrentValue = false,
     Callback = function(v)
         silentAim = v
-        print("[Corky] Silent Aim:", v and "ON" or "OFF")
+        print("[WhyNot] Silent Aim:", v and "ON" or "OFF")
     end
 })
 AimbotTab:CreateToggle({
@@ -449,7 +417,7 @@ AimbotTab:CreateSlider({
     Increment = 1,
     CurrentValue = 50,
     Callback = function(v)
-        -- On stocke cette valeur dans une variable accessible
+
         _G.triggerDist = v
     end
 })
@@ -496,7 +464,7 @@ AimbotTab:CreateToggle({
     Callback = function(v) showFov = v end
 })
 
--- ==================== TAB: VISUALS ====================
+
 local VisualsTab = Window:CreateTab("Visuals & ESP", 4483362458)
 
 VisualsTab:CreateToggle({
